@@ -65,3 +65,23 @@ async function uidsDasMencoes(db, fs, mencoes) {
   }
   return [...ids];
 }
+
+// Mensagem de DM ou grupo, com foto, nome e prévia
+async function avisarMensagem({ destinos, foto, nome, previa, pagina }) {
+  if (!temPush()) return;
+  const aviso = {
+    title: String(nome).slice(0, 100),
+    body: previa.length > 120 ? previa.slice(0, 117) + '...' : previa,
+    url: pagina
+  };
+  if (foto && foto.startsWith('https://')) aviso.image = foto;
+  for (const id of destinos) {
+    try {
+      await FreeApp.notifyUser(String(id), aviso);
+    } catch (e) {
+      console.log('Erro ao notificar:', e.code || e);
+      if (e.code === 'rate_limited' && e.limit !== 'recipient') break;
+      if (e.code === 'not_enabled' || e.code === 'offline') break;
+    }
+  }
+}

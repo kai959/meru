@@ -137,6 +137,7 @@ function avatar(el, u) {
 function item(u) {
     const botao = criar("button", "result-item");
     const foto = criar("span", "result-avatar");
+    botao.dataset.uid = u.uid || u.id || "";
     const texto = criar("span", "result-info");
     botao.type = "button";
     avatar(foto, u);
@@ -230,7 +231,22 @@ $("clear-history").addEventListener("click", () => salvar([]));
 
 /* PERFIL */
 const follows = () => collection(db, "follows");
-const contar = async q => (await getCountFromServer(q)).data().count;
+const contar = async q => {
+    try {
+        return (await getCountFromServer(q)).data().count;
+    } catch {
+        try {
+            return (await getDocs(q)).size;
+        } catch (erro) {
+            const a = document.createElement("div");
+            a.textContent = "Erro ao carregar os números: " + erro.code;
+            a.style.cssText = "position:fixed;z-index:9999;left:12px;right:12px;bottom:90px;padding:12px;border-radius:12px;background:#6d28d9;color:#fff;text-align:center";
+            document.body.append(a);
+            setTimeout(() => a.remove(), 6000);
+            throw erro;
+        }
+    }
+};
 
 async function seguidores(uid) {
     const [a, b] = await Promise.all([
@@ -250,6 +266,7 @@ function estadoSeguir() {
 
 async function abrirPerfil(uid) {
     aberto = uid;
+    $("profile-section").dataset.uid = uid;
     const tela = $("profile-section");
     tela.hidden = false;
     tela.classList.add("visible");
